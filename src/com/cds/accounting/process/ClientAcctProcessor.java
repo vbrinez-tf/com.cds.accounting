@@ -68,7 +68,7 @@ public class ClientAcctProcessor extends SvrProcess
 	private MClient 			m_client = null;
 	/**	Accounting Schema			*/
 	private MAcctSchema[] 		m_ass = null;
-
+	private boolean repost = false;
 	/**
 	 * 	Prepare
 	 */
@@ -84,6 +84,8 @@ public class ClientAcctProcessor extends SvrProcess
 				p_C_AcctSchema_ID = para[i].getParameterAsInt();
 			else if (name.equals("AD_Table_ID"))
 				p_AD_Table_ID = para[i].getParameterAsInt();
+			else if(name.contentEquals("repost"))
+				repost = para[i].getParameterAsBoolean();
 			else
 				log.log(Level.SEVERE, "Unknown Parameter: " + name);
 		}
@@ -148,7 +150,10 @@ public class ClientAcctProcessor extends SvrProcess
 
 			StringBuilder sql = new StringBuilder("SELECT DISTINCT ProcessedOn FROM ").append(TableName)
 				.append(" WHERE AD_Client_ID=? AND ProcessedOn<?")
-				.append(" AND Processed='Y' AND Posted IN ('N','d','E') AND IsActive='Y'");
+				.append(" AND Processed='Y' ")
+				.append("AND IsActive='Y' ");
+			if(!repost)
+				sql.append("AND Posted IN ('N','d','E') ");
 			PreparedStatement pstmt = null;
 			ResultSet rs = null;
 			try
@@ -202,8 +207,11 @@ public class ClientAcctProcessor extends SvrProcess
 				sql.append("=?");
 			else
 				sql.append(" IS NULL OR ProcessedOn=0");
-			sql.append(") AND Processed='Y' AND Posted IN ('N','d','E') AND IsActive='Y'")
-				.append(" ORDER BY Created");
+			sql.append(") AND Processed='Y' AND IsActive='Y'");
+			if(!repost)
+				sql.append(" AND Posted IN ('N','d','E') ");
+				
+			sql.append(" ORDER BY Created");
 			//
 			PreparedStatement pstmt = null;
 			ResultSet rs = null;
