@@ -69,6 +69,8 @@ public class ClientAcctProcessor extends SvrProcess
 	/**	Accounting Schema			*/
 	private MAcctSchema[] 		m_ass = null;
 	private boolean repost = false;
+	private Timestamp p_DateAcctFrom;
+	private Timestamp p_DateAcctTo;
 	/**
 	 * 	Prepare
 	 */
@@ -86,6 +88,11 @@ public class ClientAcctProcessor extends SvrProcess
 				p_AD_Table_ID = para[i].getParameterAsInt();
 			else if(name.contentEquals("repost"))
 				repost = para[i].getParameterAsBoolean();
+			else if(name.contentEquals("DateAcct")) {
+				p_DateAcctFrom = para[i].getParameterAsTimestamp();
+				p_DateAcctTo = para[i].getParameter_ToAsTimestamp();
+			}
+				
 			else
 				log.log(Level.SEVERE, "Unknown Parameter: " + name);
 		}
@@ -154,6 +161,8 @@ public class ClientAcctProcessor extends SvrProcess
 				.append("AND IsActive='Y' ");
 			if(!repost)
 				sql.append("AND Posted IN ('N','d','E') ");
+			if(p_DateAcctFrom !=null && p_DateAcctTo != null)
+				sql.append(" AND dateacct between ? AND ?");
 			PreparedStatement pstmt = null;
 			ResultSet rs = null;
 			try
@@ -161,6 +170,10 @@ public class ClientAcctProcessor extends SvrProcess
 				pstmt = DB.prepareStatement(sql.toString(), get_TrxName());
 				pstmt.setInt(1, getAD_Client_ID());
 				pstmt.setBigDecimal(2, value);
+				if(p_DateAcctFrom !=null && p_DateAcctTo != null) {
+					pstmt.setTimestamp(3, p_DateAcctFrom);
+					pstmt.setTimestamp(4, p_DateAcctTo);
+				}
 				rs = pstmt.executeQuery();
 				while (rs.next())
 				{
@@ -210,7 +223,8 @@ public class ClientAcctProcessor extends SvrProcess
 			sql.append(") AND Processed='Y' AND IsActive='Y'");
 			if(!repost)
 				sql.append(" AND Posted IN ('N','d','E') ");
-				
+			if(p_DateAcctFrom !=null && p_DateAcctTo != null)
+				sql.append(" AND dateacct between '"+p_DateAcctFrom+"' AND '"+p_DateAcctTo+"'");				
 			sql.append(" ORDER BY Created");
 			//
 			PreparedStatement pstmt = null;
