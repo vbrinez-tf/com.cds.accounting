@@ -209,6 +209,7 @@ public class ClientAcctProcessor extends SvrProcess
 		{
 			int AD_Table_ID = documentsTableID[i];
 			String TableName = documentsTableName[i];
+			
 			//	Post only special documents
 			if (p_AD_Table_ID != 0
 				&& p_AD_Table_ID != AD_Table_ID)
