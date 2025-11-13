@@ -41,6 +41,7 @@ import java.util.logging.Level;
 import org.compiere.acct.DocManager;
 import org.compiere.model.MAcctSchema;
 import org.compiere.model.MClient;
+import org.compiere.model.MColumn;
 import org.compiere.model.MCost;
 import org.compiere.process.ProcessInfoParameter;
 import org.compiere.process.SvrProcess;
@@ -150,11 +151,22 @@ public class ClientAcctProcessor extends SvrProcess
 		{
 			int AD_Table_ID = documentsTableID[i];
 			String TableName = documentsTableName[i];
+			log.warning(TableName+" ");
 			//	Post only special documents
 			if (p_AD_Table_ID != 0
 				&& p_AD_Table_ID != AD_Table_ID)
 				continue;
 
+			//Determinar el nombre de la columna de fecha a utilizar
+		    String dateColumnName = "Created"; // Valor por defecto si 'dateacct' no existe		    
+		    MColumn col = MColumn.get(getCtx(), TableName, "DateAcct");
+
+		    if (col != null && col.get_ID() > 0)
+		    {
+		        dateColumnName = "DateAcct";
+			    log.warning(col.getColumnName()+" ");
+		    }
+		    
 			StringBuilder sql = new StringBuilder("SELECT DISTINCT ProcessedOn FROM ").append(TableName)
 				.append(" WHERE AD_Client_ID=? AND ProcessedOn<?")
 				.append(" AND Processed='Y' ")
@@ -162,7 +174,8 @@ public class ClientAcctProcessor extends SvrProcess
 			if(!repost)
 				sql.append("AND Posted IN ('N','d','E') ");
 			if(p_DateAcctFrom !=null && p_DateAcctTo != null)
-				sql.append(" AND dateacct between ? AND ?");
+				//sql.append(" AND dateacct between ? AND ?");
+				sql.append(" AND ").append(dateColumnName).append(" BETWEEN ? AND ?");
 			PreparedStatement pstmt = null;
 			ResultSet rs = null;
 			try
@@ -210,6 +223,14 @@ public class ClientAcctProcessor extends SvrProcess
 			int AD_Table_ID = documentsTableID[i];
 			String TableName = documentsTableName[i];
 			
+			//Determinar el nombre de la columna de fecha a utilizar
+		    String dateColumnName = "Created"; // Valor por defecto si 'dateacct' no existe		    
+		    MColumn col = MColumn.get(getCtx(), TableName, "DateAcct");
+		    if (col != null && col.get_ID() > 0)
+		    {
+		        dateColumnName = "DateAcct";
+		    }		    
+		    
 			//	Post only special documents
 			if (p_AD_Table_ID != 0
 				&& p_AD_Table_ID != AD_Table_ID)
@@ -225,7 +246,8 @@ public class ClientAcctProcessor extends SvrProcess
 			if(!repost)
 				sql.append(" AND Posted IN ('N','d','E') ");
 			if(p_DateAcctFrom !=null && p_DateAcctTo != null)
-				sql.append(" AND dateacct between '"+p_DateAcctFrom+"' AND '"+p_DateAcctTo+"'");				
+				//sql.append(" AND dateacct between '"+p_DateAcctFrom+"' AND '"+p_DateAcctTo+"'");	
+				sql.append(" AND ").append(dateColumnName).append(" between '"+p_DateAcctFrom+"' AND '"+p_DateAcctTo+"'");
 			sql.append(" ORDER BY Created");
 			//
 			PreparedStatement pstmt = null;
